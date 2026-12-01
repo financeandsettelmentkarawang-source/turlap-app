@@ -118,6 +118,18 @@ function App() {
     }
   }
 
+  // Style dasar untuk input agar teks berwarna hitam dan background putih
+  const inputStyle = {
+    width: '100%', 
+    padding: '8px', 
+    marginTop: '5px', 
+    boxSizing: 'border-box', 
+    borderRadius: '4px', 
+    border: '1px solid #ccc',
+    backgroundColor: '#fff', // Background putih
+    color: '#000'            // Teks hitam (agar terlihat)
+  }
+
   return (
     <div style={{ maxWidth: '600px', margin: '20px auto', fontFamily: 'sans-serif', padding: '0 15px' }}>
       
@@ -131,18 +143,23 @@ function App() {
         
         {/* Identitas Petugas */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px' }}>👤 Identitas Petugas</h3>
-          <label style={{ fontSize: '14px', fontWeight: 'bold' }}>Service Area *</label>
-          <input type="text" value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} required
-            style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #ccc', backgroundColor: '#f9f9f9' }} 
-            placeholder="Ketik nama service area..." />
+          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>👤 Identitas Petugas</h3>
+          <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Service Area *</label>
+          <input 
+            type="text" 
+            value={serviceArea} 
+            onChange={(e) => setServiceArea(e.target.value)} 
+            required
+            style={inputStyle} 
+            placeholder="Ketik nama service area..." 
+          />
         </div>
 
         {/* Lokasi & Waktu */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px' }}>📍 Lokasi & Waktu</h3>
+          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>📍 Lokasi & Waktu</h3>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '14px' }}>
-            <span>Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? 'green' : 'orange' }}>{gpsStatus}</strong></span>
+            <span style={{ color: '#000' }}>Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? 'green' : 'orange' }}>{gpsStatus}</strong></span>
           </div>
           <p style={{ fontSize: '13px', color: '#555', margin: '5px 0' }}>
             Lat: {coords.lat || '-'} | Lng: {coords.lng || '-'}
@@ -154,12 +171,16 @@ function App() {
 
         {/* Detail Turlap */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <h3 style={{ margin: 0, fontSize: '16px' }}>📋 Detail Turlap</h3>
+          <h3 style={{ margin: 0, fontSize: '16px', color: '#000' }}>📋 Detail Turlap</h3>
           
           <div>
-            <label style={{ fontSize: '14px', fontWeight: 'bold' }}>Tematik *</label>
-            <select value={tematik} onChange={(e) => setTematik(e.target.value)} required
-              style={{ width: '100%', padding: '8px', marginTop: '5px', borderRadius: '4px', border: '1px solid #ccc', backgroundColor: '#f9f9f9' }}>
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Tematik *</label>
+            <select 
+              value={tematik} 
+              onChange={(e) => setTematik(e.target.value)} 
+              required
+              style={inputStyle}
+            >
               <option value="">-- Pilih Tematik --</option>
               <option value="Tematik 1">Tematik 1</option>
               <option value="Tematik 2">Tematik 2</option>
@@ -168,36 +189,53 @@ function App() {
           </div>
 
           <div>
-            <label style={{ fontSize: '14px', fontWeight: 'bold' }}>Lokasi *</label>
-            <textarea value={lokasi} onChange={(e) => setLokasi(e.target.value)} required
-              style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #ccc', height: '60px', backgroundColor: '#f9f9f9' }} 
-              placeholder="Masukkan alamat lokasi turlap..."></textarea>
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Lokasi *</label>
+            <textarea 
+              value={lokasi} 
+              onChange={(e) => setLokasi(e.target.value)} 
+              required
+              style={{...inputStyle, height: '60px'}} 
+              placeholder="Masukkan alamat lokasi turlap..."
+            ></textarea>
           </div>
 
           <div>
-            <label style={{ fontSize: '14px', fontWeight: 'bold' }}>Project / Tiket</label>
-            <input type="text" value={project} onChange={(e) => setProject(e.target.value)}
-              style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #ccc', backgroundColor: '#f9f9f9' }} 
-              placeholder="Nama project / nomor tiket..." />
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Project / Tiket</label>
+            <input 
+              type="text" 
+              value={project} 
+              onChange={(e) => setProject(e.target.value)}
+              style={inputStyle} 
+              placeholder="Nama project / nomor tiket..." 
+            />
           </div>
 
           <div>
-            <label style={{ fontSize: '14px', fontWeight: 'bold' }}>Action to Be Taken</label>
-            <textarea value={tindakan} onChange={(e) => setTindakan(e.target.value)}
-              style={{ width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box', borderRadius: '4px', border: '1px solid #ccc', height: '60px', backgroundColor: '#f9f9f9' }} 
-              placeholder="Tindakan yang akan dilakukan..."></textarea>
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Action to Be Taken</label>
+            <textarea 
+              value={tindakan} 
+              onChange={(e) => setTindakan(e.target.value)}
+              style={{...inputStyle, height: '60px'}} 
+              placeholder="Tindakan yang akan dilakukan..."
+            ></textarea>
           </div>
         </div>
 
         {/* Upload Foto */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px' }}>📸 Upload Foto Eviden</h3>
-          <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} 
-            style={{ display: 'block', width: '100%', padding: '10px', border: '1px dashed #ccc', borderRadius: '4px', backgroundColor: '#f9f9f9', boxSizing: 'border-box' }} />
+          <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>📸 Upload Foto Eviden</h3>
+          <input 
+            type="file" 
+            accept="image/*" 
+            onChange={(e) => setFile(e.target.files[0])} 
+            style={{ display: 'block', width: '100%', padding: '10px', border: '1px dashed #ccc', borderRadius: '4px', backgroundColor: '#f9f9f9', boxSizing: 'border-box', color: '#000' }} 
+          />
         </div>
 
         {/* Tombol Submit (Terkunci jika GPS belum dapat) */}
-        <button type="submit" disabled={isSubmitting || !coords.lat}
+        <button 
+          type="submit" 
+          disabled={isSubmitting || !coords.lat}
           style={{ 
             padding: '12px', 
             backgroundColor: (isSubmitting || !coords.lat) ? '#999' : '#4f46e5', 
