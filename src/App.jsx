@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@supabase/supabase-js'
-import imageCompression from 'browser-image-compression' // Import library kompresi
+import imageCompression from 'browser-image-compression'
 import './App.css'
 
 // ==========================================
@@ -23,6 +23,7 @@ function App() {
   const [lokasi, setLokasi] = useState('')
   const [project, setProject] = useState('')
   const [tindakan, setTindakan] = useState('')
+  const [temuan, setTemuan] = useState('') // State untuk Temuan
   
   // State Dropdown
   const [showAreaList, setShowAreaList] = useState(false)
@@ -99,20 +100,9 @@ function App() {
     setIsSubmitting(true)
     
     try {
-      // 1. Proses Kompresi & Upload Foto secara Paralel
-      // Ini akan mengecilkan foto dan mengunggahnya bersamaan agar cepat
       const uploadPromises = files.map(async (file) => {
-        // Opsi kompresi: maksimal 1MB, resolusi maksimal 1920px
-        const options = {
-          maxSizeMB: 1,
-          maxWidthOrHeight: 1920,
-          useWebWorker: true
-        }
-        
-        // Kompres gambar
+        const options = { maxSizeMB: 1, maxWidthOrHeight: 1920, useWebWorker: true }
         const compressedFile = await imageCompression(file, options)
-        
-        // Upload ke Supabase
         const fileExt = compressedFile.name.split('.').pop()
         const fileName = `${Date.now()}-${Math.random()}.${fileExt}`
         
@@ -123,13 +113,17 @@ function App() {
         return publicUrl
       })
 
-      // Tunggu semua foto selesai diunggah
       const uploadedUrls = await Promise.all(uploadPromises)
 
-      // 2. Simpan Data Laporan ke Database
       const { error } = await supabase.from('laporan').insert([{
-        service_area: serviceArea, tematik: tematik, lokasi: lokasi, project: project, tindakan: tindakan,
-        latitude: coords.lat, longitude: coords.lng, 
+        service_area: serviceArea, 
+        tematik: tematik, 
+        lokasi: lokasi, 
+        project: project, 
+        tindakan: tindakan,
+        temuan: temuan, // Mengirim data temuan
+        latitude: coords.lat, 
+        longitude: coords.lng, 
         foto_urls: uploadedUrls, 
         peserta: JSON.stringify(peserta)
       }])
@@ -138,7 +132,7 @@ function App() {
       
       alert("Laporan berhasil dikirim! Kerja bagus! 🌸")
       // Reset form
-      setServiceArea(''); setTematik(''); setLokasi(''); setProject(''); setTindakan(''); setFiles([]);
+      setServiceArea(''); setTematik(''); setLokasi(''); setProject(''); setTindakan(''); setTemuan(''); setFiles([]);
       setPeserta([{ nik: '', telegram: '', divisi: '' }]);
     } catch (error) {
       alert("Gagal mengirim data: " + error.message)
@@ -176,6 +170,7 @@ function App() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
           
+          {/* Identitas Petugas */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>👩‍💼 Identitas Petugas</h3>
             <label style={labelStyle}>Service Area *</label>
@@ -191,6 +186,7 @@ function App() {
             </div>
           </div>
 
+          {/* Lokasi & Waktu */}
           <div style={{...cardStyle, backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}>
             <h3 style={{...sectionTitleStyle, color: '#166534'}}>📍 Lokasi & Waktu</h3>
             <div style={{ fontSize: '14px', color: '#14532d' }}>Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? '#15803d' : '#ea580c' }}>{gpsStatus}</strong></div>
@@ -198,9 +194,11 @@ function App() {
             <p style={{ fontSize: '13px', color: '#166534', margin: 0 }}>🕒 {new Date().toLocaleString('id-ID')}</p>
           </div>
 
+          {/* Detail Turlap */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>📋 Detail Turlap</h3>
             
+            {/* Tematik */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Tematik *</label>
               <div style={{ position: 'relative' }}>
@@ -215,6 +213,7 @@ function App() {
               </div>
             </div>
 
+            {/* Peserta */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Peserta *</label>
               {peserta.map((p, index) => (
@@ -264,6 +263,12 @@ function App() {
               <label style={labelStyle}>Project / Tiket</label>
               <input type="text" value={project} onChange={(e) => setProject(e.target.value)} style={inputStyle} placeholder="Nama project / nomer tiket atau ketik saja angka 0 jika tidak ada notik" />
             </div>
+
+            {/* Input Temuan Baru */}
+            <div style={{ marginBottom: '15px' }}>
+              <label style={labelStyle}>Temuan</label>
+              <textarea value={temuan} onChange={(e) => setTemuan(e.target.value)} style={{...inputStyle, height: '80px'}} placeholder="- Temuan 1&#10;- Temuan 2..."></textarea>
+            </div>
             
             <div>
               <label style={labelStyle}>Action to Be Taken</label>
@@ -271,6 +276,7 @@ function App() {
             </div>
           </div>
 
+          {/* Upload Foto */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>📸 Upload Foto Eviden (Maksimal 10)</h3>
             <input type="file" accept="image/*" multiple onChange={handleFileChange} style={{ display: 'block', width: '100%', padding: '12px', border: '2px dashed #d8b4fe', borderRadius: '10px', backgroundColor: '#fdf4ff', color: '#4c1d95', cursor: 'pointer' }} />
@@ -287,6 +293,7 @@ function App() {
             )}
           </div>
 
+          {/* Tombol Submit */}
           <button type="submit" disabled={isSubmitting || !coords.lat} style={{ padding: '16px', background: (isSubmitting || !coords.lat) ? '#cbd5e1' : 'linear-gradient(90deg, #d946ef 0%, #8b5cf6 100%)', color: 'white', border: 'none', borderRadius: '12px', fontSize: '16px', fontWeight: 'bold', cursor: (isSubmitting || !coords.lat) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)' }}>
             {!coords.lat ? '⏳ Menunggu GPS...' : (isSubmitting ? 'Mengirim... (Mohon tunggu)' : 'Kirim Laporan 💌')}
           </button>
