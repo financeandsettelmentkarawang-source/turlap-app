@@ -18,26 +18,39 @@ const LIST_AREA = [
 
 // Daftar Tematik
 const LIST_TEMATIK = [
-  "Audit Warehouse",
-  "Audit K3",
-  "Audit Finance",
-  "Audit Lapangan"
+  "Audit Warehouse", "Audit K3", "Audit Finance", "Audit Lapangan"
+]
+
+// Daftar Divisi Peserta
+const LIST_DIVISI = [
+  "OFF-3 FINANCE AND SETTELMENT", 
+  "OFF-3 FA", 
+  "OFF-3 BUSSINESS SUPPORT", 
+  "STAFF FINANCE", 
+  "STAFF SHARED SERVICE"
 ]
 
 function App() {
-  // State untuk Form
+  // State untuk Form Utama
   const [serviceArea, setServiceArea] = useState('')
   const [tematik, setTematik] = useState('')
   const [lokasi, setLokasi] = useState('')
   const [project, setProject] = useState('')
   const [tindakan, setTindakan] = useState('')
   
-  // State untuk Dropdown Kustom Service Area
+  // State untuk Dropdown Kustom
   const [showAreaList, setShowAreaList] = useState(false)
   const [filteredAreas, setFilteredAreas] = useState(LIST_AREA)
-
-  // State untuk Dropdown Kustom Tematik
   const [showTematikList, setShowTematikList] = useState(false)
+  
+  // State untuk Peserta (Array of Objects)
+  // Kita mulai dengan 1 peserta kosong
+  const [peserta, setPeserta] = useState([
+    { nik: '', telegram: '', divisi: '' }
+  ])
+  
+  // State untuk Dropdown Divisi (menyimpan index peserta yang sedang buka dropdown)
+  const [activeDivisiIndex, setActiveDivisiIndex] = useState(null)
 
   // State untuk GPS
   const [coords, setCoords] = useState({ lat: null, lng: null })
@@ -70,19 +83,31 @@ function App() {
     return () => { if (watchId) navigator.geolocation.clearWatch(watchId); };
   }, []);
 
-  // Fungsi saat mengetik Service Area
+  // Handler Service Area
   const handleAreaChange = (e) => {
     const value = e.target.value;
     setServiceArea(value);
-    
-    if (value === '') {
-      setFilteredAreas(LIST_AREA);
-    } else {
-      const filtered = LIST_AREA.filter(area => 
-        area.toLowerCase().includes(value.toLowerCase())
-      );
-      setFilteredAreas(filtered);
-    }
+    if (value === '') setFilteredAreas(LIST_AREA);
+    else setFilteredAreas(LIST_AREA.filter(area => area.toLowerCase().includes(value.toLowerCase())));
+  };
+
+  // ==========================================
+  // FUNGSI PESERTA (Tambah, Hapus, Ubah)
+  // ==========================================
+  const handleAddPeserta = () => {
+    setPeserta([...peserta, { nik: '', telegram: '', divisi: '' }]);
+  };
+
+  const handleRemovePeserta = (index) => {
+    const newPeserta = [...peserta];
+    newPeserta.splice(index, 1);
+    setPeserta(newPeserta);
+  };
+
+  const handlePesertaChange = (index, field, value) => {
+    const newPeserta = [...peserta];
+    newPeserta[index][field] = value;
+    setPeserta(newPeserta);
   };
 
   // ==========================================
@@ -102,14 +127,25 @@ function App() {
         fotoUrl = publicUrl
       }
 
+      // Simpan data utama beserta data peserta (dalam bentuk JSON string)
       const { error } = await supabase.from('laporan').insert([{
-        service_area: serviceArea, tematik: tematik, lokasi: lokasi, project: project, tindakan: tindakan,
-        latitude: coords.lat, longitude: coords.lng, foto_url: fotoUrl
+        service_area: serviceArea, 
+        tematik: tematik, 
+        lokasi: lokasi, 
+        project: project, 
+        tindakan: tindakan,
+        latitude: coords.lat, 
+        longitude: coords.lng, 
+        foto_url: fotoUrl,
+        peserta: JSON.stringify(peserta) // Menyimpan array peserta sebagai teks JSON
       }])
 
       if (error) throw error
       alert("Laporan berhasil dikirim!")
+      
+      // Reset form
       setServiceArea(''); setTematik(''); setLokasi(''); setProject(''); setTindakan(''); setFile(null);
+      setPeserta([{ nik: '', telegram: '', divisi: '' }]); // Reset peserta ke 1 baris kosong
     } catch (error) {
       alert("Gagal mengirim data: " + error.message)
     } finally {
@@ -121,6 +157,8 @@ function App() {
     width: '100%', padding: '8px', marginTop: '5px', boxSizing: 'border-box', 
     borderRadius: '4px', border: '1px solid #ccc', backgroundColor: '#fff', color: '#000'
   }
+  
+  const labelStyle = { fontSize: '12px', fontWeight: 'bold', color: '#555', marginBottom: '2px', display: 'block' }
 
   return (
     <div style={{ maxWidth: '600px', margin: '20px auto', fontFamily: 'sans-serif', padding: '0 15px' }}>
@@ -131,38 +169,17 @@ function App() {
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         
-        {/* Identitas Petugas */}
+        {/* Identitas Petugas (Service Area) */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
           <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>👤 Identitas Petugas</h3>
           <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Service Area *</label>
-          
           <div style={{ position: 'relative' }}>
-            <input 
-              type="text" 
-              value={serviceArea} 
-              onChange={handleAreaChange} 
-              onFocus={() => setShowAreaList(true)}
-              onBlur={() => setTimeout(() => setShowAreaList(false), 300)}
-              required 
-              style={inputStyle} 
-              placeholder="Ketik atau pilih service area..." 
-            />
+            <input type="text" value={serviceArea} onChange={handleAreaChange} onFocus={() => setShowAreaList(true)} onBlur={() => setTimeout(() => setShowAreaList(false), 300)} required style={inputStyle} placeholder="Ketik atau pilih service area..." />
             {showAreaList && (
-              <div style={{
-                position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', 
-                border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', 
-                overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px'
-              }}>
-                {filteredAreas.length > 0 ? (
-                  filteredAreas.map((area, index) => (
-                    <div key={index} onMouseDown={(e) => { e.preventDefault(); setServiceArea(area); setShowAreaList(false); }}
-                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}>
-                      {area}
-                    </div>
-                  ))
-                ) : (
-                  <div style={{ padding: '10px', color: '#888' }}>Area "{serviceArea}" tidak ditemukan (Akan tetap tersimpan)</div>
-                )}
+              <div style={{ position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px' }}>
+                {filteredAreas.length > 0 ? filteredAreas.map((area, index) => (
+                  <div key={index} onMouseDown={(e) => { e.preventDefault(); setServiceArea(area); setShowAreaList(false); }} style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000' }}>{area}</div>
+                )) : <div style={{ padding: '10px', color: '#888' }}>Area tidak ditemukan</div>}
               </div>
             )}
           </div>
@@ -171,46 +188,80 @@ function App() {
         {/* Lokasi & Waktu */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
           <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>📍 Lokasi & Waktu</h3>
-          <div style={{ fontSize: '14px', color: '#000' }}>
-            Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? 'green' : 'orange' }}>{gpsStatus}</strong>
-          </div>
+          <div style={{ fontSize: '14px', color: '#000' }}>Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? 'green' : 'orange' }}>{gpsStatus}</strong></div>
           <p style={{ fontSize: '13px', color: '#555', margin: '5px 0' }}>Lat: {coords.lat || '-'} | Lng: {coords.lng || '-'}</p>
           <p style={{ fontSize: '13px', color: '#555', margin: 0 }}>🕒 {new Date().toLocaleString('id-ID')}</p>
         </div>
 
         {/* Detail Turlap */}
-        <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff', display: 'flex', flexDirection: 'column', gap: '15px' }}>
           <h3 style={{ margin: 0, fontSize: '16px', color: '#000' }}>📋 Detail Turlap</h3>
           
-          {/* DROPDOWN KUSTOM TEMATIK */}
+          {/* Tematik */}
           <div>
             <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Tematik *</label>
             <div style={{ position: 'relative' }}>
-              <input 
-                type="text" 
-                value={tematik} 
-                onChange={(e) => setTematik(e.target.value)} 
-                onFocus={() => setShowTematikList(true)}
-                onBlur={() => setTimeout(() => setShowTematikList(false), 300)}
-                required 
-                style={inputStyle} 
-                placeholder="-- Pilih Tematik --" 
-              />
+              <input type="text" value={tematik} onChange={(e) => setTematik(e.target.value)} onFocus={() => setShowTematikList(true)} onBlur={() => setTimeout(() => setShowTematikList(false), 300)} required style={inputStyle} placeholder="-- Pilih Tematik --" />
               {showTematikList && (
-                <div style={{
-                  position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', 
-                  border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', 
-                  overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px'
-                }}>
+                <div style={{ position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px' }}>
                   {LIST_TEMATIK.map((item, index) => (
-                    <div key={index} onMouseDown={(e) => { e.preventDefault(); setTematik(item); setShowTematikList(false); }}
-                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}>
-                      {item}
-                    </div>
+                    <div key={index} onMouseDown={(e) => { e.preventDefault(); setTematik(item); setShowTematikList(false); }} style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000' }}>{item}</div>
                   ))}
                 </div>
               )}
             </div>
+          </div>
+
+          {/* PESERTA (Dinamis) */}
+          <div>
+            <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Peserta *</label>
+            {peserta.map((p, index) => (
+              <div key={index} style={{ border: '1px solid #eee', padding: '10px', borderRadius: '6px', marginTop: '10px', backgroundColor: '#fcfcfc', position: 'relative' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px' }}>
+                   <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#4f46e5' }}>Peserta {index + 1}</span>
+                   {peserta.length > 1 && (
+                     <button type="button" onClick={() => handleRemovePeserta(index)} style={{ backgroundColor: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', padding: '2px 8px', cursor: 'pointer', fontSize: '12px' }}>Hapus</button>
+                   )}
+                </div>
+                
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div>
+                    <label style={labelStyle}>NIK</label>
+                    <input type="text" value={p.nik} onChange={(e) => handlePesertaChange(index, 'nik', e.target.value)} style={inputStyle} placeholder="Contoh: 12345678" />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Username Telegram</label>
+                    <input type="text" value={p.telegram} onChange={(e) => handlePesertaChange(index, 'telegram', e.target.value)} style={inputStyle} placeholder="Contoh: @username" />
+                  </div>
+                </div>
+
+                <div style={{ marginTop: '10px', position: 'relative' }}>
+                  <label style={labelStyle}>Bagian / Divisi</label>
+                  <input 
+                    type="text" 
+                    value={p.divisi} 
+                    onChange={(e) => handlePesertaChange(index, 'divisi', e.target.value)} 
+                    onFocus={() => setActiveDivisiIndex(index)}
+                    onBlur={() => setTimeout(() => setActiveDivisiIndex(null), 300)}
+                    style={inputStyle} 
+                    placeholder="Pilih Divisi..." 
+                  />
+                  
+                  {/* Dropdown Divisi */}
+                  {activeDivisiIndex === index && (
+                    <div style={{ position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '150px', overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px' }}>
+                      {LIST_DIVISI.map((div, idx) => (
+                        <div key={idx} onMouseDown={(e) => { e.preventDefault(); handlePesertaChange(index, 'divisi', div); setActiveDivisiIndex(null); }} style={{ padding: '10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '13px' }}>{div}</div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            <button type="button" onClick={handleAddPeserta} style={{ width: '100%', marginTop: '10px', padding: '10px', backgroundColor: '#e0e7ff', color: '#4f46e5', border: '1px dashed #4f46e5', borderRadius: '6px', fontWeight: 'bold', cursor: 'pointer' }}>
+              + Tambah Peserta
+            </button>
           </div>
 
           <div>
