@@ -93,7 +93,7 @@ function App() {
   };
 
   // ==========================================
-  // SUBMIT LAPORAN (DENGAN KOMPRESI & PARALEL UPLOAD)
+  // SUBMIT LAPORAN
   // ==========================================
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -267,7 +267,7 @@ function App() {
             {/* Input Temuan Baru */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Temuan</label>
-              <textarea value={temuan} onChange={(e) => setTemuan(e.target.value)} style={{...inputStyle, height: '80px'}} placeholder="- Temuan 1&#10;- Temuan 2..."></textarea>
+              <textarea value={temuan} onChange={(e) => setTemuan(e.target.value)} style={{...inputStyle, height: '80px'}} placeholder="- Temuan 1&#10;- Temuan 2&#10;- dst..."></textarea>
             </div>
             
             <div>
