@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import imageCompression from 'browser-image-compression' // Import library kompresi
 import './App.css'
 
 // ==========================================
@@ -77,7 +78,6 @@ function App() {
     setPeserta(newPeserta);
   };
 
-  // Handle Upload Foto (Max 10)
   const handleFileChange = (e) => {
     const selectedFiles = Array.from(e.target.files);
     if (selectedFiles.length + files.length > 10) {
@@ -92,33 +92,52 @@ function App() {
   };
 
   // ==========================================
-  // SUBMIT LAPORAN
+  // SUBMIT LAPORAN (DENGAN KOMPRESI & PARALEL UPLOAD)
   // ==========================================
   const handleSubmit = async (e) => {
     e.preventDefault()
     setIsSubmitting(true)
+    
     try {
-      let uploadedUrls = []
-
-      // Upload semua file yang dipilih
-      for (const file of files) {
-        const fileExt = file.name.split('.').pop()
+      // 1. Proses Kompresi & Upload Foto secara Paralel
+      // Ini akan mengecilkan foto dan mengunggahnya bersamaan agar cepat
+      const uploadPromises = files.map(async (file) => {
+        // Opsi kompresi: maksimal 1MB, resolusi maksimal 1920px
+        const options = {
+          maxSizeMB: 1,
+          maxWidthOrHeight: 1920,
+          useWebWorker: true
+        }
+        
+        // Kompres gambar
+        const compressedFile = await imageCompression(file, options)
+        
+        // Upload ke Supabase
+        const fileExt = compressedFile.name.split('.').pop()
         const fileName = `${Date.now()}-${Math.random()}.${fileExt}`
-        const { error: uploadError } = await supabase.storage.from('eviden').upload(fileName, file)
+        
+        const { error: uploadError } = await supabase.storage.from('eviden').upload(fileName, compressedFile)
         if (uploadError) throw uploadError
+        
         const { data: { publicUrl } } = supabase.storage.from('eviden').getPublicUrl(fileName)
-        uploadedUrls.push(publicUrl)
-      }
+        return publicUrl
+      })
 
+      // Tunggu semua foto selesai diunggah
+      const uploadedUrls = await Promise.all(uploadPromises)
+
+      // 2. Simpan Data Laporan ke Database
       const { error } = await supabase.from('laporan').insert([{
         service_area: serviceArea, tematik: tematik, lokasi: lokasi, project: project, tindakan: tindakan,
         latitude: coords.lat, longitude: coords.lng, 
-        foto_urls: uploadedUrls, // Simpan array URL
+        foto_urls: uploadedUrls, 
         peserta: JSON.stringify(peserta)
       }])
 
       if (error) throw error
+      
       alert("Laporan berhasil dikirim! Kerja bagus! 🌸")
+      // Reset form
       setServiceArea(''); setTematik(''); setLokasi(''); setProject(''); setTindakan(''); setFiles([]);
       setPeserta([{ nik: '', telegram: '', divisi: '' }]);
     } catch (error) {
@@ -134,7 +153,7 @@ function App() {
   const inputStyle = {
     width: '100%', padding: '12px', marginTop: '5px', boxSizing: 'border-box', 
     borderRadius: '10px', border: '1px solid #d8b4fe', backgroundColor: '#fdf4ff', color: '#4c1d95',
-    fontSize: '14px', outline: 'none', transition: 'border 0.3s'
+    fontSize: '14px', outline: 'none'
   }
   
   const labelStyle = { fontSize: '13px', fontWeight: 'bold', color: '#7e22ce', marginBottom: '4px', display: 'block' }
@@ -150,15 +169,13 @@ function App() {
     <div style={{ minHeight: '100vh', background: 'linear-gradient(135deg, #fdf4ff 0%, #eff6ff 100%)', padding: '20px 0' }}>
       <div style={{ maxWidth: '600px', margin: '0 auto', fontFamily: '"Nunito", sans-serif', padding: '0 15px' }}>
         
-        {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '25px' }}>
           <h1 style={{ margin: 0, color: '#9d174d', fontSize: '24px', fontWeight: '800', textShadow: '1px 1px 2px #fbcfe8' }}>✨ Rekap Turlap Harian ✨</h1>
-          <p style={{ color: '#be185d', fontSize: '14px', marginTop: '5px' }}>Yuk isi laporanmu hari ini, Cantik/Ganteng! 💖</p>
+          <p style={{ color: '#be185d', fontSize: '14px', marginTop: '5px' }}>Yuk isi laporanmu hari ini, cantik! 💖</p>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
           
-          {/* Identitas Petugas */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>👩‍💼 Identitas Petugas</h3>
             <label style={labelStyle}>Service Area *</label>
@@ -174,7 +191,6 @@ function App() {
             </div>
           </div>
 
-          {/* Lokasi & Waktu */}
           <div style={{...cardStyle, backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}>
             <h3 style={{...sectionTitleStyle, color: '#166534'}}>📍 Lokasi & Waktu</h3>
             <div style={{ fontSize: '14px', color: '#14532d' }}>Status GPS: <strong style={{ color: gpsStatus.includes('Terkunci') ? '#15803d' : '#ea580c' }}>{gpsStatus}</strong></div>
@@ -182,11 +198,9 @@ function App() {
             <p style={{ fontSize: '13px', color: '#166534', margin: 0 }}>🕒 {new Date().toLocaleString('id-ID')}</p>
           </div>
 
-          {/* Detail Turlap */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>📋 Detail Turlap</h3>
             
-            {/* Tematik */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Tematik *</label>
               <div style={{ position: 'relative' }}>
@@ -201,7 +215,6 @@ function App() {
               </div>
             </div>
 
-            {/* Peserta */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Peserta *</label>
               {peserta.map((p, index) => (
@@ -237,7 +250,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              <button type="button" onClick={handleAddPeserta} style={{ width: '100%', marginTop: '15px', padding: '12px', backgroundColor: '#f3e8ff', color: '#9333ea', border: '1px dashed #d8b4fe', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer', transition: 'background 0.3s' }}>
+              <button type="button" onClick={handleAddPeserta} style={{ width: '100%', marginTop: '15px', padding: '12px', backgroundColor: '#f3e8ff', color: '#9333ea', border: '1px dashed #d8b4fe', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer' }}>
                 + Tambah Peserta
               </button>
             </div>
@@ -247,25 +260,21 @@ function App() {
               <textarea value={lokasi} onChange={(e) => setLokasi(e.target.value)} required style={{...inputStyle, height: '80px'}} placeholder="Masukkan alamat lokasi turlap..."></textarea>
             </div>
             
-            {/* Project / Tiket dengan Info Tambahan */}
             <div style={{ marginBottom: '15px' }}>
               <label style={labelStyle}>Project / Tiket</label>
               <input type="text" value={project} onChange={(e) => setProject(e.target.value)} style={inputStyle} placeholder="Nama project / nomer tiket atau ketik saja angka 0 jika tidak ada notik" />
             </div>
             
-            {/* Action to be Taken dengan Info Tambahan */}
             <div>
               <label style={labelStyle}>Action to Be Taken</label>
               <textarea value={tindakan} onChange={(e) => setTindakan(e.target.value)} style={{...inputStyle, height: '80px'}} placeholder="- Action 1&#10;- Action 2&#10;- dst..."></textarea>
             </div>
           </div>
 
-          {/* Upload Foto */}
           <div style={cardStyle}>
             <h3 style={sectionTitleStyle}>📸 Upload Foto Eviden (Maksimal 10)</h3>
             <input type="file" accept="image/*" multiple onChange={handleFileChange} style={{ display: 'block', width: '100%', padding: '12px', border: '2px dashed #d8b4fe', borderRadius: '10px', backgroundColor: '#fdf4ff', color: '#4c1d95', cursor: 'pointer' }} />
             
-            {/* Preview Foto */}
             {files.length > 0 && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))', gap: '10px', marginTop: '15px' }}>
                 {files.map((f, i) => (
@@ -278,9 +287,8 @@ function App() {
             )}
           </div>
 
-          {/* Tombol Submit */}
-          <button type="submit" disabled={isSubmitting || !coords.lat} style={{ padding: '16px', background: (isSubmitting || !coords.lat) ? '#cbd5e1' : 'linear-gradient(90deg, #d946ef 0%, #8b5cf6 100%)', color: 'white', border: 'none', borderRadius: '12px', fontSize: '16px', fontWeight: 'bold', cursor: (isSubmitting || !coords.lat) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)', transition: 'transform 0.2s' }}>
-            {!coords.lat ? '⏳ Menunggu GPS...' : (isSubmitting ? 'Mengirim...' : 'Kirim Laporan 💌')}
+          <button type="submit" disabled={isSubmitting || !coords.lat} style={{ padding: '16px', background: (isSubmitting || !coords.lat) ? '#cbd5e1' : 'linear-gradient(90deg, #d946ef 0%, #8b5cf6 100%)', color: 'white', border: 'none', borderRadius: '12px', fontSize: '16px', fontWeight: 'bold', cursor: (isSubmitting || !coords.lat) ? 'not-allowed' : 'pointer', boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)' }}>
+            {!coords.lat ? '⏳ Menunggu GPS...' : (isSubmitting ? 'Mengirim... (Mohon tunggu)' : 'Kirim Laporan 💌')}
           </button>
         </form>
       </div>
