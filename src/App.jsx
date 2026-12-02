@@ -16,6 +16,14 @@ const LIST_AREA = [
   "KARAWANG", "LEMAH ABANG", "PURWAKARTA", "SUKARESMI", "TARUMA JAYA"
 ]
 
+// Daftar Tematik
+const LIST_TEMATIK = [
+  "Audit Warehouse",
+  "Audit K3",
+  "Audit Finance",
+  "Audit Lapangan"
+]
+
 function App() {
   // State untuk Form
   const [serviceArea, setServiceArea] = useState('')
@@ -27,6 +35,9 @@ function App() {
   // State untuk Dropdown Kustom Service Area
   const [showAreaList, setShowAreaList] = useState(false)
   const [filteredAreas, setFilteredAreas] = useState(LIST_AREA)
+
+  // State untuk Dropdown Kustom Tematik
+  const [showTematikList, setShowTematikList] = useState(false)
 
   // State untuk GPS
   const [coords, setCoords] = useState({ lat: null, lng: null })
@@ -120,58 +131,37 @@ function App() {
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         
-        {/* Identitas Petugas (Dropdown Kustom) */}
+        {/* Identitas Petugas */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
           <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>👤 Identitas Petugas</h3>
           <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Service Area *</label>
           
-          {/* Container Relatif untuk menahan dropdown */}
           <div style={{ position: 'relative' }}>
             <input 
               type="text" 
               value={serviceArea} 
               onChange={handleAreaChange} 
               onFocus={() => setShowAreaList(true)}
-              onBlur={() => setTimeout(() => setShowAreaList(false), 300)} // Waktu tunggu dikit agar tidak langsung hilang saat ngeklik
+              onBlur={() => setTimeout(() => setShowAreaList(false), 300)}
               required 
               style={inputStyle} 
               placeholder="Ketik atau pilih service area..." 
             />
-
-            {/* Dropdown List */}
             {showAreaList && (
               <div style={{
-                position: 'absolute', 
-                top: '100%', // Menempel tepat di bawah input
-                left: '0', 
-                right: '0', 
-                backgroundColor: '#fff', 
-                border: '1px solid #ccc', 
-                borderRadius: '4px', 
-                zIndex: 9999, // Angka besar agar tidak tertutup elemen lain
-                maxHeight: '200px', // Batasi tinggi agar tidak melebihi layar
-                overflowY: 'auto', // Bisa di-scroll jika daftar panjang
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-                marginTop: '2px'
+                position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', 
+                border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', 
+                overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px'
               }}>
                 {filteredAreas.length > 0 ? (
                   filteredAreas.map((area, index) => (
-                    <div 
-                      key={index} 
-                      onMouseDown={(e) => {
-                        e.preventDefault(); // Mencegah input kehilangan fokus
-                        setServiceArea(area);
-                        setShowAreaList(false);
-                      }}
-                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}
-                    >
+                    <div key={index} onMouseDown={(e) => { e.preventDefault(); setServiceArea(area); setShowAreaList(false); }}
+                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}>
                       {area}
                     </div>
                   ))
                 ) : (
-                  <div style={{ padding: '10px', color: '#888' }}>
-                    Area "{serviceArea}" tidak ditemukan (Akan tetap tersimpan)
-                  </div>
+                  <div style={{ padding: '10px', color: '#888' }}>Area "{serviceArea}" tidak ditemukan (Akan tetap tersimpan)</div>
                 )}
               </div>
             )}
@@ -191,15 +181,38 @@ function App() {
         {/* Detail Turlap */}
         <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <h3 style={{ margin: 0, fontSize: '16px', color: '#000' }}>📋 Detail Turlap</h3>
+          
+          {/* DROPDOWN KUSTOM TEMATIK */}
           <div>
             <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Tematik *</label>
-            <select value={tematik} onChange={(e) => setTematik(e.target.value)} required style={inputStyle}>
-              <option value="">-- Pilih Tematik --</option>
-              <option value="Tematik 1">Tematik 1</option>
-              <option value="Tematik 2">Tematik 2</option>
-              <option value="Tematik 3">Tematik 3</option>
-            </select>
+            <div style={{ position: 'relative' }}>
+              <input 
+                type="text" 
+                value={tematik} 
+                onChange={(e) => setTematik(e.target.value)} 
+                onFocus={() => setShowTematikList(true)}
+                onBlur={() => setTimeout(() => setShowTematikList(false), 300)}
+                required 
+                style={inputStyle} 
+                placeholder="-- Pilih Tematik --" 
+              />
+              {showTematikList && (
+                <div style={{
+                  position: 'absolute', top: '100%', left: '0', right: '0', backgroundColor: '#fff', 
+                  border: '1px solid #ccc', borderRadius: '4px', zIndex: 9999, maxHeight: '200px', 
+                  overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.1)', marginTop: '2px'
+                }}>
+                  {LIST_TEMATIK.map((item, index) => (
+                    <div key={index} onMouseDown={(e) => { e.preventDefault(); setTematik(item); setShowTematikList(false); }}
+                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}>
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+
           <div>
             <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Lokasi *</label>
             <textarea value={lokasi} onChange={(e) => setLokasi(e.target.value)} required style={{...inputStyle, height: '60px'}} placeholder="Masukkan alamat lokasi turlap..."></textarea>
