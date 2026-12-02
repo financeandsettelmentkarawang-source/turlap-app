@@ -153,7 +153,7 @@ function App() {
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '25px' }}>
           <h1 style={{ margin: 0, color: '#9d174d', fontSize: '24px', fontWeight: '800', textShadow: '1px 1px 2px #fbcfe8' }}>✨ Rekap Turlap Harian ✨</h1>
-          <p style={{ color: '#be185d', fontSize: '14px', marginTop: '5px' }}>Yuk isi laporanmu hari ini, cantik! 💖</p>
+          <p style={{ color: '#be185d', fontSize: '14px', marginTop: '5px' }}>Yuk isi laporanmu hari ini, Cantik/Ganteng! 💖</p>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
