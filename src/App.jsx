@@ -64,7 +64,6 @@ function App() {
     const value = e.target.value;
     setServiceArea(value);
     
-    // Filter daftar berdasarkan ketikan
     if (value === '') {
       setFilteredAreas(LIST_AREA);
     } else {
@@ -122,46 +121,61 @@ function App() {
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
         
         {/* Identitas Petugas (Dropdown Kustom) */}
-        <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff', position: 'relative' }}>
+        <div style={{ border: '1px solid #ddd', padding: '15px', borderRadius: '8px', backgroundColor: '#fff' }}>
           <h3 style={{ margin: '0 0 10px 0', fontSize: '16px', color: '#000' }}>👤 Identitas Petugas</h3>
           <label style={{ fontSize: '14px', fontWeight: 'bold', color: '#000' }}>Service Area *</label>
           
-          <input 
-            type="text" 
-            value={serviceArea} 
-            onChange={handleAreaChange} 
-            onFocus={() => setShowAreaList(true)}
-            onBlur={() => setTimeout(() => setShowAreaList(false), 200)} // Delay agar klik list tidak hangus
-            required 
-            style={inputStyle} 
-            placeholder="Ketik atau pilih service area..." 
-          />
+          {/* Container Relatif untuk menahan dropdown */}
+          <div style={{ position: 'relative' }}>
+            <input 
+              type="text" 
+              value={serviceArea} 
+              onChange={handleAreaChange} 
+              onFocus={() => setShowAreaList(true)}
+              onBlur={() => setTimeout(() => setShowAreaList(false), 300)} // Waktu tunggu dikit agar tidak langsung hilang saat ngeklik
+              required 
+              style={inputStyle} 
+              placeholder="Ketik atau pilih service area..." 
+            />
 
-          {/* List Dropdown Kustom */}
-          {showAreaList && (
-            <div style={{
-              position: 'absolute', top: '100%', left: '15px', right: '15px', 
-              backgroundColor: '#fff', border: '1px solid #ccc', borderRadius: '4px', 
-              zIndex: 10, maxHeight: '150px', overflowY: 'auto',
-              boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-            }}>
-              {filteredAreas.length > 0 ? (
-                filteredAreas.map((area, index) => (
-                  <div 
-                    key={index} 
-                    onClick={() => setServiceArea(area)}
-                    style={{ padding: '10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000' }}
-                  >
-                    {area}
+            {/* Dropdown List */}
+            {showAreaList && (
+              <div style={{
+                position: 'absolute', 
+                top: '100%', // Menempel tepat di bawah input
+                left: '0', 
+                right: '0', 
+                backgroundColor: '#fff', 
+                border: '1px solid #ccc', 
+                borderRadius: '4px', 
+                zIndex: 9999, // Angka besar agar tidak tertutup elemen lain
+                maxHeight: '200px', // Batasi tinggi agar tidak melebihi layar
+                overflowY: 'auto', // Bisa di-scroll jika daftar panjang
+                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+                marginTop: '2px'
+              }}>
+                {filteredAreas.length > 0 ? (
+                  filteredAreas.map((area, index) => (
+                    <div 
+                      key={index} 
+                      onMouseDown={(e) => {
+                        e.preventDefault(); // Mencegah input kehilangan fokus
+                        setServiceArea(area);
+                        setShowAreaList(false);
+                      }}
+                      style={{ padding: '12px 10px', cursor: 'pointer', borderBottom: '1px solid #eee', color: '#000', fontSize: '15px' }}
+                    >
+                      {area}
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ padding: '10px', color: '#888' }}>
+                    Area "{serviceArea}" tidak ditemukan (Akan tetap tersimpan)
                   </div>
-                ))
-              ) : (
-                <div style={{ padding: '10px', color: '#888' }}>
-                  Area "{serviceArea}" tidak ditemukan (Akan tetap tersimpan)
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Lokasi & Waktu */}
